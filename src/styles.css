@@ -143,7 +143,10 @@ button:not(:disabled):active { transform:translateY(1px) scale(.97); }
   pointer-events:none;
 }
 .table-scene { z-index:-1; }
-.table-scene canvas { display: block; }
+.table-scene canvas {
+  display:block;
+  mask-image:linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 4px),transparent);
+}
 .fallback-felt {
   position:absolute;
   inset:2px 1% 6px;
@@ -773,7 +776,7 @@ dialog[open] { animation:dialog-in .19s ease-out; }
   --table-spare:max(0px,calc(100cqh - var(--table-head) - var(--table-depth) - var(--table-apron)));
   --table-top:calc(var(--table-head) + var(--table-spare)*.36);
   --dealer-rail:calc(var(--table-top) + 8px);
-  --dealer-width:clamp(67px,24cqw,133px);
+  --dealer-width:clamp(56px,min(28cqw,calc((var(--table-top) - 4px)*.88)),148px);
   background-position:center 20%;
 }
 .stage[data-dealer-visible="false"] { --table-head:clamp(44px,12cqw,83px); }
@@ -1424,8 +1427,12 @@ dialog[open] { animation:dialog-in .19s ease-out; }
 }
 .poker-stage .fallback-felt { border-width:clamp(10px,3cqw,20px); }
 .poker-stage .dealer-deck { left:54%; top:calc(var(--table-top) + var(--table-depth)*.10); }
-.poker-stage[data-opponents="3"] .dealer-deck { left:66%; }
+.poker-stage[data-opponents="3"] .dealer-deck { left:68%; }
 .poker-stage .dealer-deck:is(.shuffling,.cutting,[data-action="square"]) { left:50%; top:var(--dealer-rail); }
+.poker-stage[data-opponents="3"] .dealer-deck:is(.shuffling,.cutting,[data-action="square"]) {
+  left:66%;
+  top:calc(var(--table-top) - 10px);
+}
 .poker-stage .discard-tray { left:44%; top:calc(var(--table-top) + var(--table-depth)*.13); }
 .poker-stage[data-opponents="3"] .discard-tray { left:36%; }
 .poker-stage .muck-tray { left:68%; top:calc(var(--table-top) + var(--table-depth)*.13); }
@@ -1517,7 +1524,11 @@ dialog[open] { animation:dialog-in .19s ease-out; }
   .poker-layout:has(.raise-panel) .poker-stage { min-height:251px; }
 }
 @media (max-height:500px) and (orientation:landscape) {
-  .stage { --table-head:clamp(59px,23cqh,85px); --dealer-width:clamp(56px,24cqh,88px); --table-apron:14px; }
+  .stage {
+    --table-head:clamp(59px,23cqh,85px);
+    --dealer-width:clamp(48px,min(24cqh,calc((var(--table-top) - 4px)*.88)),88px);
+    --table-apron:14px;
+  }
   .poker-stage { min-height:236px; }
   .masthead-balance { padding-block:2px; }
   .balance-readout { gap:1px; }
@@ -1650,10 +1661,6 @@ dialog[open] { animation:dialog-in .19s ease-out; }
 }
 
 
-@supports (width:1cqh) {
-  .stage { --dealer-width:clamp(72px,min(34cqw,33cqh),202px); }
-  .poker-stage { --dealer-width:clamp(62px,min(29cqw,26cqh),168px); }
-}
 button:is([data-wager-direction="up"],[data-chip-adjust="up"]):not(.bj-wager-preset) {
   --wager-soft:#d4efdb;
   --wager-border:#537769;

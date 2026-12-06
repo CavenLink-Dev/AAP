@@ -11,4 +11,6 @@ npm run dev
 
 Run `npm test` to test the game logic and `npm run build` to build the site.
 
-This repository starts with the published v36 source snapshot.
+Includes the complete game source, artwork, audio, tests, and Sites hosting configuration.
+
+The source is synced through commit `20ef4e2`, including the latest dealer and table layout fixes.
