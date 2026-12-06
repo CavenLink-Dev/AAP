@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
 import {FLIGHT_MS} from './Chips.jsx';
 import {SHUFFLE_MS} from './TableCards.jsx';
-import {CARD_FLIP_MS, CARD_SLIDE_MS, tableTime} from './tableTiming.js';
+import {CARD_FLIP_MS, CARD_SLIDE_MS, CARD_PITCH_MS, pokerDealPlan, tableTime} from './tableTiming.js';
 import {seatDirection} from './tableSeats.js';
 
 const BOARD_SIZE = [0, 3, 4, 5];
@@ -44,17 +44,15 @@ export function useTablePace(game, playSound, restored) {
       step(SHUFFLE_MS+215,{cutting:true},'cut');
       step(SHUFFLE_MS+605,{cutting:false,cue:null},'cut-land');
       const dealt = [...first.dealt];
-      time = SHUFFLE_MS+675;
-      for (let round=0;round<2;round++) {
-        for (const seat of game.dealOrder) {
-          dealt[seat]++;
-          const direction = seatDirection(seat,game.players.length);
-          step(time,{dealt:[...dealt],cue:cue('pitch',time,direction)},'card-pitch');
-          if (seat === 0) step(time+CARD_SLIDE_MS,{heroFaces:dealt[seat]},'reveal');
-          time += CARD_FLIP_MS/2;
-        }
+      const start = SHUFFLE_MS+675;
+      const plan = pokerDealPlan(game.dealOrder);
+      for (const {seat,at} of plan.pitches) {
+        dealt[seat]++;
+        const direction = seatDirection(seat,game.players.length);
+        step(start+at,{dealt:[...dealt],cue:cue('pitch',start+at,direction)},'card-pitch');
       }
-      time += CARD_SLIDE_MS+CARD_FLIP_MS/2;
+      step(start+plan.revealAt,{heroFaces:dealt[0],cue:null},'reveal');
+      time = start+plan.readyAt;
     } else {
       playSound.current(first.moving ? 'chip' : first.action.action === 'Fold' ? 'fold' : 'check');
       if (first.moving) {
@@ -82,30 +80,32 @@ export function useTablePace(game, playSound, restored) {
       time += 220;
     }
 
+    // In an all-in runout, table live hands before dealing remaining streets.
+    const streets = game.events.filter(event => event.street);
+    const earlyShow = game.runout && revealOrder.length > 0 && streets.length > 0;
+    if (earlyShow) showHands();
     let boardCount = first.boardCount;
-    for (const {street} of game.events.filter(event => event.street)) {
+    for (const {street} of streets) {
       step(time+120,{burns:street,cue:cue('burn',time+120,-1)},'burn');
       time += 495;
-      const firstCard = boardCount+1;
       while (boardCount < BOARD_SIZE[street]) {
         step(time,{boardCount:++boardCount,flop:street === 1 ? 'stack' : null,cue:cue('pitch',time)},'card-pitch');
-        time += 235;
+        time += CARD_PITCH_MS;
       }
       time += 100;
       if (street === 1) {
         step(time,{flop:'spread',cue:cue('spread',time)},'spread');
         time += 310;
       }
-      for (let card=firstCard;card<=boardCount;card++) {
-        step(time,{faceCount:card,cue:cue('turn',time,card === 1 ? -1 : card > 2 ? 1 : 0)},'reveal');
-        time += CARD_FLIP_MS;
-      }
+      // Turn the three-card flop together; later streets have one card each.
+      step(time,{faceCount:boardCount,cue:cue('turn',time)},'reveal');
+      time += CARD_FLIP_MS;
       step(time,{},'board-land');
       time += 100;
     }
 
     if (game.result) {
-      if (revealOrder.length) showHands();
+      if (revealOrder.length && !earlyShow) showHands();
       const collectingTime = time + 430;
       const direction = game.result.winners.length === 1 ? seatDirection(game.result.winners[0],game.players.length) : 0;
       step(collectingTime,{collecting:true,cue:cue('push',collectingTime,direction)},'award');

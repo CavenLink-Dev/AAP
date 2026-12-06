@@ -109,7 +109,7 @@ export function MuckFlight({seat}) {
   const flight = useRef(null);
   useLayoutEffect(() => {
     const node = flight.current;
-    if (!node.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!node.animate || node.closest('.app')?.dataset.dealMotion === 'gentle' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const stage = node.parentElement;
     const bounds = stage.getBoundingClientRect();
     const from = stage.querySelector('[data-hole-lane="'+seat+'"]')?.getBoundingClientRect();

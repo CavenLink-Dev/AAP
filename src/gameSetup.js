@@ -30,8 +30,11 @@ export function readPreferences(game,profile) {
   const normal = profile === 'normal';
   const competitive = profile === 'competitive';
   const legacy = normal ? savedTable(game,profile) : null;
-  let autoAdvance = true;
-  try { autoAdvance = localStorage.getItem('after-hours-auto-advance') !== 'off'; } catch {}
+  let autoAdvance = true, motion = 'device';
+  try { autoAdvance = localStorage.getItem('after-hours-auto-advance') !== 'off';
+    const savedMotion = localStorage.getItem('after-hours-deal-motion');
+    if (['device','full','gentle'].includes(savedMotion)) motion = savedMotion;
+  } catch {}
   const defaults = {
     seats:normal ? setting(game+'-seats',seats,poker ? legacy?.players.length ?? 4 : legacy?.seatCount ?? 1) :
       poker ? 3 : competitive ? 2 : 1,
@@ -42,6 +45,8 @@ export function readPreferences(game,profile) {
     rounds:poker ? 0 : 10,
     tips:true,
     autoAdvance,
+    motion,
+    highContrast:false,
     appearance:'classic',
     background:'charcoal',
   };
@@ -51,6 +56,8 @@ export function readPreferences(game,profile) {
   if (!saved) return defaults;
   return {...defaults,...saved,
     autoAdvance:typeof saved.autoAdvance === 'boolean' ? saved.autoAdvance : autoAdvance,
+    motion:['device','full','gentle'].includes(saved.motion) ? saved.motion : motion,
+    highContrast:saved.highContrast === true,
     appearance:Object.hasOwn(APPEARANCES,saved.appearance) ? saved.appearance : defaults.appearance,
     background:Object.hasOwn(BACKGROUNDS,saved.background) ? saved.background : defaults.background,
   };
