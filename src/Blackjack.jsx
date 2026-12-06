@@ -7,7 +7,7 @@ import {TableScene} from './TableScene.jsx';
 import {DealerStation, SHUFFLE_MS, TableCard} from './TableCards.jsx';
 import {TableDialog} from './TableDialog.jsx';
 import {TableOutcome, WinnerBadge, useTableOutcome} from './TableOutcome.jsx';
-import {CARD_FLIP_MS, CARD_SLIDE_MS, tableTime} from './tableTiming.js';
+import {CARD_FLIP_MS, CARD_SLIDE_MS, CARD_ARRIVAL_MS, tableTime} from './tableTiming.js';
 import {chips, NAMES} from './poker.js';
 import {tableSound, unlockAudio} from './audio.js';
 import {readSession,saveSession,useSavedTable,validBlackjack} from './tableSession.js';
@@ -22,8 +22,8 @@ const OUTCOME_SOUNDS = {
   win:'cash-in', blackjack:'cash-in', dealerBust:'cash-in',
   loss:'blackjack-loss', bust:'blackjack-bust', dealerBlackjack:'blackjack-dealer-natural', push:'blackjack-push',
 };
-const CARD_ARRIVAL = CARD_SLIDE_MS+CARD_FLIP_MS;
-const PHASE_DELAY = {shuffle:SHUFFLE_MS+80,burn:480,deal:CARD_ARRIVAL,peek:600,bots:CARD_ARRIVAL,
+const CARD_ARRIVAL = CARD_ARRIVAL_MS;
+const PHASE_DELAY = {shuffle:SHUFFLE_MS+80,burn:480,deal:CARD_ARRIVAL,peek:CARD_SLIDE_MS+120+310+80,bots:CARD_ARRIVAL,
   split:CARD_ARRIVAL,reveal:CARD_ARRIVAL,dealer:CARD_ARRIVAL};
 const MOVE_SOUNDS = {hit:'blackjack-hit', stand:'blackjack-stand', double:'blackjack-double', split:'blackjack-bet'};
 const PLAYER_RACK = [[21,75],[79,75]];
@@ -124,11 +124,17 @@ export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvan
     unlockAudio().then(() => { if (soundEnabled && active) tableSound(kind); });
   }
 
-  useEffect(() => {
-    if (!cooldown) return;
-    const timer = setTimeout(() => setCooldown(false),tableTime(CARD_SLIDE_MS+CARD_FLIP_MS));
+  // The engine advances one card at a time; do not unlock a player action
+  // on the same frame that the final deal/split/hit card starts moving.
+  useLayoutEffect(() => {
+    if (game === restored || phase !== 'player' || game.lastCard == null) {
+      setCooldown(false);
+      return;
+    }
+    setCooldown(true);
+    const timer = setTimeout(() => setCooldown(false),tableTime(CARD_ARRIVAL_MS));
     return () => clearTimeout(timer);
-  },[cooldown]);
+  },[game,phase,restored]);
 
   useEffect(() => {
     if (!wagerFlight) return;
@@ -165,7 +171,6 @@ export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvan
     if (next === game) return;
     sound(MOVE_SOUNDS[action]);
     if (action === 'double' || action === 'split') setWagerFlight(takeChips(game.rack,boxes[game.turn].wager).moved);
-    if (action !== 'stand') setCooldown(true);
     setGame(previous => previous === game ? next : previous);
   }
 
@@ -260,6 +265,7 @@ export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvan
     </section>
     <section className="action-area poker-controls" aria-label="Blackjack controls">
       <div className="action-panel bj-actions">
+        {isBet && <div className="bj-wager-caption"><span>Round wager</span><strong>{chips(bet)}</strong><small>{competitive ? 'Fixed match wager' : 'Min '+chips(MIN_WAGER)+' · Max '+chips(max)}</small></div>}
         {isBet && !competitive && <div className="bj-wager">
           <button data-chip-adjust="down" aria-label="Decrease wager" disabled={bet <= MIN_WAGER} onClick={() => selectWager(bet-MIN_WAGER)}><Minus size={17}/></button>
           {[25,50,100,250].map(size => <button key={size} data-chip-adjust={size >= bet ? 'up' : 'down'} className="bj-wager-preset"
@@ -268,7 +274,7 @@ export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvan
         </div>}
         {matchResult && paid ? showOutcome ? <p className="match-finishing" role="status">Match complete</p> :
           <MatchSummary result={matchResult} onRematch={onRematch} onLobby={onLobby}/> :
-          isBet || result ? <div className="action-buttons after-hand"><button className="raise-button" data-feedback="success" disabled={Boolean(result && !paid)} onClick={playRound}>
+          isBet || result ? <div className="action-buttons after-hand"><button className="raise-button" data-feedback="success" disabled={Boolean(result && !paid) || (isBet && bet < MIN_WAGER)} onClick={playRound}>
           {result ? max < MIN_WAGER ? 'Start a new table' : 'Next round' : 'Deal · '+chips(bet)}
         </button></div> : <div className={'action-buttons poker-moves'+(legal.split ? ' four-actions' : '')}>
           <button className="call-button" disabled={!yourTurn} onClick={() => move('hit')}>Hit</button>

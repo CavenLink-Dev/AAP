@@ -118,7 +118,7 @@ export function Lobby({entry,onStart,offlineReady}) {
     onStart({game,profile,prefs:draft,fresh});
   }
 
-  return <main className="lobby" onClickCapture={event => {
+  return <main className="lobby" data-high-contrast={draft?.highContrast || false} onClickCapture={event => {
     const control = event.target.closest('button:not(:disabled)');
     if (control) menuSound(control.dataset.menuSound ?? (control.getAttribute('aria-haspopup') === 'dialog' ? 'sheet-up' : 'tap'));
   }} onChangeCapture={() => menuSound('tap')}>
@@ -188,6 +188,8 @@ export function Lobby({entry,onStart,offlineReady}) {
     </TableDialog>}
     {dialog === 'advanced' && <TableDialog title={GAMES[game]+' settings'} className="advanced-sheet" onClose={() => setDialog(null)}>
       <div className="lobby-preferences advanced-fields">
+        <p className="settings-note">Changes apply when you start or resume the table. Changing table rules may require a new table.</p>
+        <h3 className="settings-heading">Gameplay</h3>
         {poker ? <Preference label="Blinds" detail="The two forced bets that open each hand." value={draft.stakes}
           choices={Object.entries(STAKES).map(([key,value]) => [key,value.map(chips).join(' / ')])}
           onChange={value => setChoice('stakes',value)}/> :
@@ -199,13 +201,20 @@ export function Lobby({entry,onStart,offlineReady}) {
         {profile === 'learning' && <Preference label="Table coach"
           detail={poker ? 'See your hand rank and Poker tips as you play.' : 'See your hand total and Blackjack tips as you play.'}
           value={draft.tips} onChange={value => setChoice('tips',value)}/>}
+        <h3 className="settings-heading">Appearance</h3>
         <Preference label="Background" detail="Choose a quiet colour or a casino room." value={draft.background}
           choices={Object.entries(BACKGROUNDS)} onChange={value => setChoice('background',value)}/>
         <Preference label="Table lighting" detail="Changes the lighting on the table." value={draft.appearance}
           choices={Object.entries(APPEARANCES)} onChange={value => setChoice('appearance',value)}/>
+        <h3 className="settings-heading">Accessibility &amp; pace</h3>
+        <Preference label="Table motion" detail="Gentle motion reduces movement; your device’s reduced-motion preference is always respected." value={draft.motion}
+          choices={[[ 'device','Follow device'],['gentle','Gentle'],['full','Full']]} onChange={value => setChoice('motion',value)}/>
+        <Preference label="High contrast controls" detail="Make controls, borders and text easier to distinguish." value={draft.highContrast}
+          onChange={value => setChoice('highContrast',value)}/>
         <Preference label={poker ? 'Auto-deal next hand' : 'Auto-open betting'}
           detail={poker ? 'Deals the next hand after the result.' : 'Returns to betting after the result.'}
           value={draft.autoAdvance} onChange={value => setChoice('autoAdvance',value)}/>
+        <button className="lobby-start" type="button" onClick={() => setDialog(null)}>Done</button>
       </div>
     </TableDialog>}
     {dialog === 'confirm' && <TableDialog title="Start a new table?" onClose={() => setDialog(null)}>

@@ -1,19 +1,18 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {X} from 'lucide-react';
-import {chips, clampWager, pot} from './poker.js';
+import {chips, clampWager} from './poker.js';
 import {dismissDialog} from './TableDialog.jsx';
 import {RangeSlider} from './RangeSlider.jsx';
 
 export function WagerDialog({game, legal, selected, onClose, onConfirm}) {
   const dialog = useRef(null);
-  const {min, max, call} = legal;
+  const {min, max} = legal;
   const [entry, setEntry] = useState(String(selected));
-  const clamp = value => clampWager(value,legal);
-  const amount = clamp(Number(entry));
+  const valid = /^\d+$/.test(entry) && Number.isSafeInteger(Number(entry)) && Number(entry) >= min && Number(entry) <= max;
+  const amount = valid ? Number(entry) : selected;
   const label = game.price ? 'Raise' : 'Bet';
-  const potAfterCall = pot(game) + call;
-  const presets = [['Min', min], ['½ pot', clamp(game.price + potAfterCall / 2)],
-    ['Pot', clamp(game.price + potAfterCall)], ['All in', max]];
+  const added = amount - game.players[0].bet;
+  const allIn = valid && amount === max;
 
   useEffect(() => {
     const node = dialog.current;
@@ -21,50 +20,47 @@ export function WagerDialog({game, legal, selected, onClose, onConfirm}) {
     return () => node.close();
   }, []);
 
-  function close() {
-    dismissDialog(dialog.current,onClose);
-  }
+  const close = () => dismissDialog(dialog.current,onClose);
+  const submit = event => {
+    event.preventDefault();
+    if (!valid) return;
+    dismissDialog(dialog.current,() => { onClose(); onConfirm(amount); });
+  };
 
   return <dialog className="wager-dialog table-sheet" ref={dialog} aria-labelledby="wager-title"
     onCancel={event => { event.preventDefault(); close(); }}
     onClick={event => { if (event.target === event.currentTarget) close(); }}>
-    <div className="dialog-content">
+    <form className="dialog-content" onSubmit={submit}>
       <header>
-        <h2 id="wager-title">{label}</h2>
-        <button className="icon-button" type="button" data-feedback="exit" aria-label={'Cancel ' + label.toLowerCase()} onClick={close}><X size={20}/></button>
+        <h2 id="wager-title">{label === 'Raise' ? 'Choose raise' : 'Choose bet'}</h2>
+        <button className="icon-button" type="button" data-feedback="exit" aria-label="Cancel wager" onClick={close}><X size={20} aria-hidden="true"/></button>
       </header>
-      {min < max && <>
-        <div className="wager-field">
-          <label htmlFor="wager-amount">{game.price ? 'Raise to' : 'Bet amount'}</label>
-          <div className="wager-input"><span aria-hidden="true">$</span>
-            <input id="wager-amount" type="text" inputMode="numeric" enterKeyHint="done" value={entry}
-              onFocus={event => event.currentTarget.select()}
-              onChange={event => setEntry(event.target.value.replace(/\D/g, '').slice(0, 16))}
-              onBlur={() => setEntry(String(amount))}
-              onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
-              aria-describedby="wager-limits"/>
-          </div>
+      <p className="settings-note">Play chips only. {game.price ? 'Raise to is your total contribution this betting round.' : 'Choose your total bet for this betting round.'}</p>
+      <div className="wager-field">
+        <label htmlFor="wager-amount">{game.price ? 'Raise to' : 'Bet amount'}</label>
+        <div className="wager-input"><span aria-hidden="true">$</span>
+          <input id="wager-amount" type="text" inputMode="numeric" autoFocus value={entry}
+            onFocus={event => event.currentTarget.select()}
+            onChange={event => setEntry(event.target.value)}
+            aria-invalid={!valid} aria-describedby="wager-limits wager-error"/>
         </div>
-        <RangeSlider min={min} max={max} value={amount} aria-label={label+' amount slider'}
-          aria-valuetext={chips(amount)} onChange={value => setEntry(String(value))}/>
-        <p className="wager-limits" id="wager-limits"><span>Min {chips(min)}</span><span>Max {chips(max)}</span></p>
-        <div className="wager-nudge" role="group" aria-label="Adjust wager by fifty">
-          <button type="button" data-chip-adjust="down" disabled={amount === min} aria-label="Subtract $50 from the wager"
-            onClick={() => setEntry(String(clamp(amount-50)))}>−$50</button>
-          <button type="button" data-chip-adjust="up" disabled={amount === max} aria-label="Add $50 to the wager"
-            onClick={() => setEntry(String(clamp(amount+50)))}>+$50</button>
-        </div>
-        <div className="wager-presets" role="group" aria-label="Quick amounts">
-          {presets.map(([name, value]) => <button key={name} type="button"
-            aria-pressed={amount === value && (name === 'Min' || name === 'All in' || (value > min && value < max))}
-            onClick={() => setEntry(String(value))}>{name}</button>)}
-        </div>
-      </>}
-      <button className="raise-button wager-submit" type="button" data-feedback="success" onClick={() => {
-        dismissDialog(dialog.current,() => { onClose(); onConfirm(amount); });
-      }}>
-        Use {chips(amount)}
+      </div>
+      {min < max && <RangeSlider min={min} max={max} value={amount} aria-label={label+' amount'}
+        aria-valuetext={chips(amount)} onChange={value => setEntry(String(clampWager(value,legal)))}/>}
+      <p className="wager-limits" id="wager-limits"><span>Min {chips(min)}</span><span>Max {chips(max)}</span></p>
+      <p id="wager-error" className="wager-error" aria-live="polite">{valid ? '' : 'Enter a whole-chip amount within the displayed limits.'}</p>
+      {min < max && <div className="wager-nudge" role="group" aria-label="Adjust amount">
+        <button type="button" disabled={amount <= min} onClick={() => setEntry(String(clampWager(amount-25,legal)))}>−25</button>
+        <button type="button" disabled={amount >= max} onClick={() => setEntry(String(clampWager(amount+25,legal)))}>+25</button>
+      </div>}
+      <div className="wager-summary" aria-live="polite">
+        <span>Additional chips <strong>{valid ? chips(added) : '—'}</strong></span>
+        <span>Stack after action <strong>{valid ? chips(game.players[0].stack-added) : '—'}</strong></span>
+      </div>
+      <button className="raise-button wager-submit" type="submit" disabled={!valid}>
+        {valid ? (allIn ? 'Confirm all-in · ' : 'Confirm '+label.toLowerCase()+' · ')+chips(amount) : 'Enter a valid amount'}
       </button>
-    </div>
+      <button className="wager-cancel" type="button" onClick={close}>Cancel</button>
+    </form>
   </dialog>;
 }

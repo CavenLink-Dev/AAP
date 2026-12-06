@@ -26,8 +26,8 @@ import {RangeSlider} from './RangeSlider.jsx';
 import './styles.css';
 import './tableEffects.css';
 import './lobby.css';
+import './design.css';
 
-const RAISE_STEPS = [10,25,50,100];
 const blindLabel = stakes => stakes.map(chips).join(' / ');
 const FEEDBACK_SOUNDS = {open:'sheet-up',exit:'sheet-down',success:'button-success'};
 
@@ -35,21 +35,10 @@ function ActionPanel({game, buyIn, onAction, onNext, competitive, match, showOut
   const turn = game.actor === 0;
   const legal = options(game, 0);
   const [wagerDialog, setWagerDialog] = useState(null);
-  const [expanded, setExpanded] = useState(null);
-  const [draft, setDraft] = useState(null);
-  const [subtract,setSubtract] = useState(false);
-  const wagerButton = useRef(null);
   const canRaise = turn && legal.canRaise;
-  const canAdjust = canRaise && legal.min < legal.max;
-  const sizing = canRaise && expanded === game;
-  const selected = draft?.game === game ? draft.value : legal.min;
-  const wagerAction = canRaise && selected === legal.max ? 'All in' : game.price ? 'Raise' : 'Bet';
   const bust = !game.players[0].stack;
   const topUp = competitive ? 0 : Math.max(0,buyIn-game.players[0].stack);
   const allInCall = turn && legal.call > 0 && legal.call === game.players[0].stack;
-  function adjustChips(extra) {
-    setDraft(previous => ({game,value:clampWager((previous?.game === game ? previous.value : legal.min)+extra,legal)}));
-  }
 
   return <section className="action-area poker-controls" aria-label="Betting controls">
     <div className="action-panel">
@@ -60,58 +49,33 @@ function ActionPanel({game, buyIn, onAction, onNext, competitive, match, showOut
           {topUp > 0 && !bust && <button className="fold-button" data-feedback="success" onClick={() => onNext(true)}>Top up {chips(topUp)} & deal</button>}
         </div>
       : <>
+        <p className="table-action-status" role="status">{turn ? 'Your turn' : game.actor < 0 ? 'Dealer at work' : game.players[game.actor].name + ' to act'}</p>
         <div className="action-buttons poker-moves" role="group" aria-label="Poker actions">
           <button className="fold-button" type="button" data-feedback="exit" disabled={!turn} onClick={() => onAction('fold')}>Fold</button>
           <button className="call-button" type="button" disabled={!turn} onClick={() => onAction('call')}>
             {allInCall ? 'Call all-in' : legal.call ? 'Call' : 'Check'}
             {turn && legal.call > 0 && <small>{' ' + chips(legal.call)}</small>}
           </button>
-          <button ref={wagerButton} className="choose-wager" type="button" aria-expanded={canAdjust ? sizing : undefined}
-            disabled={!canRaise}
-            onClick={() => {
-              if (sizing || !canAdjust) onAction('raise',selected);
-              else {
-                setSubtract(false);
-                setExpanded(game);
-              }
-            }}>
-            {sizing ? (game.price ? 'Confirm raise' : 'Place bet') : wagerAction}
-            {legal.canRaise && <small>{' '+chips(selected)}</small>}
+          <button className="choose-wager" type="button" aria-haspopup="dialog" data-feedback="open" disabled={!canRaise}
+            onClick={() => setWagerDialog(game)}>
+            {game.price ? 'Choose raise' : 'Choose bet'}
+            {canRaise && <small>{legal.min === legal.max ? chips(legal.max) : 'From ' + chips(legal.min)}</small>}
           </button>
         </div>
-        {sizing && <div className="raise-panel" aria-label="Size your wager">
-          <div className="raise-toolbar">
-            <div className="wager-direction" role="group" aria-label="Wager adjustment direction">
-              <button type="button" data-wager-direction="up" aria-pressed={!subtract} onClick={() => setSubtract(false)}>Add</button>
-              <button type="button" data-wager-direction="down" aria-pressed={subtract} onClick={() => setSubtract(true)}>Subtract</button>
-            </div>
-            <button className="quick-raise" type="button" aria-label="Wager slider" aria-haspopup="dialog" data-feedback="open"
-              onClick={() => setWagerDialog(game)}><SlidersHorizontal size={15} aria-hidden="true"/> Slider</button>
-            <button className="quick-raise" type="button" data-feedback="exit" aria-label="Close wager controls" onClick={() => {
-              setExpanded(null);
-              setDraft(null);
-              wagerButton.current?.focus();
-            }}><X size={17} aria-hidden="true"/></button>
-          </div>
-          <div className="quick-raises" role="group" aria-label="Quick wager adjustments">
-            {RAISE_STEPS.map(extra => <button className="quick-raise" type="button" key={extra} data-chip-adjust={subtract ? 'down' : 'up'}
-              disabled={selected === (subtract ? legal.min : legal.max)} aria-label={(subtract ? 'Subtract ' : 'Add ')+chips(extra)}
-              onClick={() => adjustChips(subtract ? -extra : extra)}>{subtract ? '−' : '+'}{chips(extra)}</button>)}
-          </div>
-          <span className="sr-only" role="status">Wager {chips(selected)}</span>
-        </div>}
       </>}
     </div>
-    {wagerDialog === game && canAdjust && <WagerDialog game={game} legal={legal} selected={selected} onClose={() => setWagerDialog(null)}
-      onConfirm={value => setDraft({game,value})}/>}
+    {wagerDialog === game && canRaise && <WagerDialog game={game} legal={legal} selected={legal.min}
+      onClose={() => setWagerDialog(null)} onConfirm={value => onAction('raise',value)}/>}
   </section>;
 }
 
 function TableSettings({sound,onToggleSound,music,onToggleMusic,volume,onVolume,autoAdvance,onAutoAdvance,
-  appearance,onAppearance,background,onBackground,onHistory,poker,onSetup,stakes,motion,onMotion}) {
+  appearance,onAppearance,background,onBackground,onHistory,poker,onSetup,stakes,motion,onMotion,highContrast,onHighContrast}) {
   const volumeId = useId();
   return <>
+    <p className="settings-note">Changes are saved automatically. Table rules can be changed before starting a new table.</p>
     <section className="settings-group" aria-label="Audio">
+      <h3 className="settings-heading">Sound</h3>
       <button className="toggle-group" type="button" role="switch" aria-checked={sound} aria-label="Table sounds" onClick={onToggleSound}>
         <span>Table sounds</span><span className="switch-track" aria-hidden="true"/>
       </button>
@@ -123,7 +87,8 @@ function TableSettings({sound,onToggleSound,music,onToggleMusic,volume,onVolume,
         <RangeSlider id={volumeId} max={100} value={volume} aria-valuetext={volume+'%'} onChange={onVolume}/>
       </div>
     </section>
-    <section className="settings-group" aria-label="Table">
+    <section className="settings-group" aria-label="Appearance">
+      <h3 className="settings-heading">Appearance</h3>
       <label className="setup-select"><span>Background</span>
         <select value={background} onChange={event => onBackground(event.target.value)}>
           <optgroup label="Quiet colours">
@@ -139,6 +104,9 @@ function TableSettings({sound,onToggleSound,music,onToggleMusic,volume,onVolume,
           {Object.entries(APPEARANCES).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
+    </section>
+    <section className="settings-group" aria-label="Accessibility">
+      <h3 className="settings-heading">Accessibility</h3>
       <label className="setup-select"><span>Table motion</span>
         <select value={motion} onChange={event => onMotion(event.target.value)}>
           <option value="device">Follow device</option>
@@ -146,6 +114,12 @@ function TableSettings({sound,onToggleSound,music,onToggleMusic,volume,onVolume,
           <option value="gentle">Gentle animation</option>
         </select>
       </label>
+      <button className="toggle-group" type="button" role="switch" aria-checked={highContrast} onClick={onHighContrast}>
+        <span>High contrast controls</span><span className="switch-track" aria-hidden="true"/>
+      </button>
+    </section>
+    <section className="settings-group" aria-label="Gameplay">
+      <h3 className="settings-heading">Gameplay</h3>
       <button className="toggle-group" type="button" role="switch" aria-checked={autoAdvance} aria-label="Auto advance" onClick={onAutoAdvance}>
         <span>Auto advance</span><span className="switch-track" aria-hidden="true"/>
       </button>
@@ -199,9 +173,9 @@ function TableApp({launch,onLobby}) {
   const [blackjackReset,setBlackjackReset] = useState(0);
   const [sound,setSound] = useState(() => localStorage.getItem('after-hours-sound') !== 'off');
   const [music,setMusic] = useState(() => localStorage.getItem('after-hours-music') === 'on');
-  const [motion,setMotion] = useState(() => localStorage.getItem('after-hours-deal-motion') ?? 'device');
+  const {motion = 'device',highContrast = false} = preferences;
   const [reduceMotion,setReduceMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const fullMotion = motion === 'full' || (motion === 'device' && !reduceMotion);
+  const fullMotion = !reduceMotion && motion !== 'gentle';
   const {appearance,background,autoAdvance} = preferences;
   const [volume,setVolume] = useState(() => {
     const stored = localStorage.getItem('after-hours-table-volume');
@@ -303,7 +277,7 @@ function TableApp({launch,onLobby}) {
     if (!button) return;
     const feedback = button.dataset.feedback;
     navigator.vibrate?.(feedback === 'success' ? [10,35,14] : feedback === 'exit' ? 7 : 10);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (fullMotion) {
       button.animate?.([
         {transform:'scale(.97)'},
         {transform:feedback === 'success' ? 'scale(1.025)' : 'scale(1)',offset:.66},
@@ -328,7 +302,7 @@ function TableApp({launch,onLobby}) {
   ].filter(Boolean).join(' · ');
 
   return <div ref={appRef} className={'app'+(focused ? ' table-focus' : '')} data-game={mode} data-appearance={appearance} data-background={background}
-    data-deal-motion={fullMotion ? 'full' : 'gentle'} onClickCapture={buttonFeedback}
+    data-deal-motion={fullMotion ? 'full' : 'gentle'} data-high-contrast={highContrast} onClickCapture={buttonFeedback}
     style={{'--table-speed':TABLE_SPEED}}>
     <header className="masthead">
       <h1 className="brand" aria-label={['AfterHours Poker',tableCaption].filter(Boolean).join(' · ')}>
@@ -364,7 +338,8 @@ function TableApp({launch,onLobby}) {
         autoAdvance={autoAdvance} poker={poker} stakes={view.rules?.stakes ?? BLINDS} onSetup={() => onLobby({game:mode,profile})}
         appearance={appearance} onAppearance={value => updatePreference('appearance',value)}
         background={background} onBackground={value => updatePreference('background',value)}
-        motion={motion} onMotion={value => { setMotion(value); localStorage.setItem('after-hours-deal-motion',value); }}
+        motion={motion} onMotion={value => updatePreference('motion',value)}
+        highContrast={highContrast} onHighContrast={() => updatePreference('highContrast',!highContrast)}
         onHistory={() => setModal(poker ? 'review' : 'blackjack-review')}
         onAutoAdvance={() => updatePreference('autoAdvance',!autoAdvance)}/>}
       {modal === 'help' && (poker ? <PokerRules buyIn={pokerBuyIn} stakes={view.rules?.stakes ?? BLINDS} competitive={competitive}/> : <BlackjackRules/>)}
