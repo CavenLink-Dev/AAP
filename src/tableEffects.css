@@ -1,0 +1,124 @@
+/* Card stock flex, cut-card placement, burn catch and the closing muck fan. */
+.shuffling .deck-packet i {
+  animation:riffle-layer-flex calc(1.1s / var(--table-speed)) ease-in-out calc(var(--layer)*15ms);
+}
+.cutting .cut-card { animation:cut-card-dock calc(.39s / var(--table-speed)) ease-out both; }
+.poker-stage .dealer-deck[data-action="burn"] .deck-packet { animation:lift-burn-stack calc(.42s / var(--table-speed)) ease-in-out; }
+.muck-flight .card + .card { animation:fold-close-fan calc(.32s / var(--table-speed)) ease-in-out both; }
+.burn-packet[data-catch="true"] {
+  animation:mark-burn-set calc(.13s / var(--table-speed)) ease-out calc(.28s / var(--table-speed));
+}
+@keyframes riffle-layer-flex {
+  32% { transform:translateY(calc(var(--layer)*-1.45px)) skewY(calc(var(--side)*-7deg)); }
+  49% { transform:translateY(calc(var(--layer)*-.45px)) skewY(calc(var(--side)*3deg)); }
+  70% { transform:translateY(calc(var(--layer)*-1.15px)) skewY(calc(var(--side)*-4deg)); }
+}
+@keyframes cut-card-dock {
+  0% { opacity:0; transform:translate(-30%,5%) rotateX(31deg) rotateZ(-9deg); }
+  23% { opacity:1; }
+  80%,100% { opacity:1; transform:translateY(2px) rotateX(33deg); }
+}
+@keyframes lift-burn-stack {
+  36% { transform:translate(-2px,-2px) rotateX(44deg) rotateZ(5deg); }
+  68% { transform:translate(1px,0) rotateX(30deg); }
+}
+@keyframes fold-close-fan {
+  from { transform:translate(4px,-1px) rotate(15deg); }
+  72%,100% { transform:translate(-6px,1px) rotate(2deg); }
+}
+@keyframes mark-burn-set {
+  36% { transform:translateY(1px) scaleY(.965); }
+  73% { transform:translateY(-.65px); }
+}
+
+/* Lighting follows the small objects rather than washing out the felt. */
+.dealer-deck:has(.deck-packet)::before {
+  content:"";
+  position:absolute;
+  inset:23% -10% 12%;
+  border-radius:40%;
+  background:radial-gradient(ellipse,#080706d4 20%,transparent 72%);
+  transform:translate(1px,5px);
+}
+.dealer-deck[data-action="pitch"] .deck-packet i:last-child {
+  box-shadow:0 1px #e0d6c4,inset 1px 0 #fcf7ee96,inset 0 0 0 1px #392023;
+}
+.discard-tray[data-filled="true"] {
+  box-shadow:1px 1px 0 #a88b5d,2px 2px 0 #4a3d27,3px 4px 3px #191614cb;
+}
+.burn-packet[data-catch="true"]::after {
+  content:"";
+  position:absolute;
+  inset:-12% -15% -8%;
+  border-radius:7px;
+  box-shadow:0 1px 4px #d5c29e86;
+  pointer-events:none;
+  opacity:0;
+  animation:felt-contact-flare .32s ease-out calc(.28s / var(--table-speed));
+}
+.dealer::after {
+  content:"";
+  position:absolute;
+  inset:1px;
+  border-radius:50%;
+  background:linear-gradient(143deg,#fffbed66,transparent 45%,#633b262c 87%);
+  pointer-events:none;
+}
+.chip-arrival {
+  position:absolute;
+  z-index:2;
+  width:clamp(17px,7cqw,39px);
+  aspect-ratio:2.75;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse,#f9ded952,transparent 69%);
+  pointer-events:none;
+  opacity:0;
+  animation:chip-reflection .4s ease-out calc(.6s / var(--table-speed));
+}
+.chip-arrival[data-award="true"] { background:radial-gradient(ellipse,#ffc26c84,transparent 72%); }
+@keyframes felt-contact-flare {
+  27% { opacity:.8; transform:scale(.94); }
+  to { opacity:0; transform:scale(1.12); }
+}
+@keyframes chip-reflection {
+  33% { opacity:1; transform:translate(-50%,-50%) scale(1.03); }
+  to { opacity:0; transform:translate(-50%,-50%) scale(1.33); }
+}
+
+/* Keep the foil sweep clipped to the cutout art and the payout fully readable. */
+.outcome-medallion { position:relative; }
+.table-outcome[data-tone="win"] .outcome-medallion { --foil-mask:url('/result-won.webp'); --foil-light:#ffefac88; }
+.table-outcome[data-tone="loss"] .outcome-medallion { --foil-mask:url('/result-lost.webp'); --foil-light:#f6faff50; }
+.outcome-medallion::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  -webkit-mask:var(--foil-mask) center / 100% 100% no-repeat;
+  mask:var(--foil-mask) center / 100% 100% no-repeat;
+  background:linear-gradient(117deg,transparent 43%,var(--foil-light) 50%,transparent 57%) 100% 50% / 270% 100%;
+  opacity:0;
+  animation:badge-foil .83s ease-in-out .25s;
+  pointer-events:none;
+}
+.table-outcome[data-tone="win"] .outcome-medallion::before {
+  content:"";
+  position:absolute;
+  inset:-7%;
+  background:
+    radial-gradient(circle at 12% 37%,#fff2b5d9 0 1px,#f6bb4d4d 2px,transparent 6px),
+    radial-gradient(circle at 75% 9%,#fff5d6e6 0 1.3px,#ffdd8d33 3px,transparent 6px),
+    radial-gradient(circle at 90% 66%,#ffe08edf 0 1px,#ffd06e44 2px,transparent 6px);
+  opacity:0;
+  animation:badge-glints .88s ease-out .32s;
+  pointer-events:none;
+}
+@keyframes badge-foil {
+  23% { opacity:.75; }
+  68% { opacity:.6; }
+  to { opacity:0; background-position:0 50%; }
+}
+@keyframes badge-glints {
+  27% { opacity:.88; transform:scale(.98); }
+  to { opacity:0; transform:scale(1.12); }
+}
