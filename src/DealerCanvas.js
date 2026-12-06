@@ -211,6 +211,8 @@ export function mountDealer(canvas,photo) {
     scheduleGlance(between(650,1050));
   }
 
+  function canvasLost() { canvas.parentElement?.removeAttribute('data-rendered'); }
+  canvas.addEventListener('contextlost',canvasLost);
   photo.addEventListener('load',loadPhoto);
   eyes.addEventListener('load',loadEyes);
   document.addEventListener('visibilitychange',visibilityChanged);
@@ -241,6 +243,7 @@ export function mountDealer(canvas,photo) {
     dispose() {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
+      canvas.removeEventListener('contextlost',canvasLost);
       photo.removeEventListener('load',loadPhoto);
       eyes.removeEventListener('load',loadEyes);
       document.removeEventListener('visibilitychange',visibilityChanged);

@@ -196,7 +196,7 @@ export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvan
   const extra = extraRows(longest,perRow)+extraRows(dealer.length,7)+extraRows(guests.length,4)+
     Math.max(0,...guests.map(box => extraRows(box.cards.length,4)));
   const motion = game !== restored;
-  const showHost = (isBet ? seatCount : game.seatCount) < 5;
+  const showHost = true;
   const lastSeat = boxes.find(box => box.cards.some(card => card.id === game.lastCard))?.seat;
   const dealDirection = lastSeat === undefined ? 0 : seatDirection(lastSeat,game.seatCount);
   const dealerCue = motion && (phase === 'shuffle' ? {kind:'shuffle'} : phase === 'burn' ? {kind:'burn',direction:-1} :

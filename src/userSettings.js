@@ -3,7 +3,7 @@ export const DEFAULT_CONTROLS = {
   cards:100,chips:100,buttons:100,notifications:100,ambience:100,
 };
 export const DEFAULT_VIEW = {
-  appearance:'classic',background:'charcoal',motion:'device',highContrast:false,
+  appearance:'classic',background:'charcoal',motion:'full',highContrast:false,
   graphics:'auto',pace:'normal',autoAdvance:true,
 };
 

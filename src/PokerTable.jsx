@@ -78,7 +78,7 @@ export function PokerTable({pace, active, showOutcome}) {
   const incoming = sumRacks(bets.map(bet => bet.chips));
   const pool = sumRacks(game.players.map(player => player.committed)).map((count,index) => count-incoming[index]);
   const chairs = OPPONENT_SEATS[game.players.length];
-  const showHost = chairs.length < 4;
+  const showHost = true;
   const cardXs = chairs.map(x => 50+(x-50)*.83);
   const opponentRacks = cardXs.map(x => [x === 50 ? 61 : x,18]);
   const stacks = [...playerChipStacks(hero.rack,PLAYER_CHIPS),...game.players.slice(1).map((player,index) => ({
