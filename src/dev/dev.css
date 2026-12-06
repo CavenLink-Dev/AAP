@@ -1,0 +1,13 @@
+.app.dev-panel {height:auto;min-height:100dvh;overflow:visible;padding:16px;gap:16px;max-width:1200px;margin:auto}
+.dev-panel header {display:flex;justify-content:space-between;align-items:center;gap:16px}
+.dev-panel h1 {font-size:1.5rem;margin:0}
+.dev-panel a {color:#ffe1a0}
+.dev-panel p {margin:0}
+.dev-controls {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dev-controls label {display:grid;gap:4px}
+.dev-controls button,.dev-controls select {padding:8px;min-height:44px;border:1px solid #ab8b57;border-radius:8px;background:#28221e;color:#f7f3eb;font:inherit}
+.dev-scene {height:600px;min-height:500px;position:relative;overflow:auto}
+.dev-table,.dev-table>.stage {height:550px}
+.dev-scene>.layout {height:600px;width:100%}
+.dev-panel summary {cursor:pointer;min-height:44px;padding-block:12px}
+.dev-panel>details {padding:12px;border:1px solid #635031;border-radius:12px}

@@ -1,14 +1,16 @@
-import React, {useLayoutEffect, useState} from 'react';
+import {TableExperience} from './TableExperience.jsx';
+import React, {useContext, useLayoutEffect, useState} from 'react';
 import {ChevronDown} from 'lucide-react';
 import {chips} from './poker.js';
 import {tableSound} from './audio.js';
 
 export function Balance({amount, countFrom = null, delta = 0, onViewChips}) {
+  const {motion} = useContext(TableExperience);
   const [shown,setShown] = useState(countFrom ?? amount);
   const [counting,setCounting] = useState(false);
 
   useLayoutEffect(() => {
-    if (countFrom === null || amount <= countFrom || document.hidden) {
+    if (countFrom === null || amount <= countFrom || document.hidden || motion === 'gentle') {
       setShown(amount);
       setCounting(false);
       return;
@@ -59,7 +61,7 @@ export function Balance({amount, countFrom = null, delta = 0, onViewChips}) {
 
     scheduleStep();
     return () => clearTimeout(timer);
-  },[amount,countFrom]);
+  },[amount,countFrom,motion]);
 
   const total = chips(amount);
   const width = total.length > 12 ? 'long' : total.length > 8 ? 'wide' : 'standard';

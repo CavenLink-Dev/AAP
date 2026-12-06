@@ -97,9 +97,11 @@ export function useTablePace(game, playSound, restored) {
         step(time,{flop:'spread',cue:cue('spread',time)},'spread');
         time += 310;
       }
-      // Turn the three-card flop together; later streets have one card each.
-      step(time,{faceCount:boardCount,cue:cue('turn',time)},'reveal');
-      time += CARD_FLIP_MS;
+      const previousCount = BOARD_SIZE[street-1];
+      for (let card=previousCount+1;card<=boardCount;card++) {
+        step(time,{faceCount:card,cue:cue('turn',time)},'reveal');
+        time += CARD_FLIP_MS;
+      }
       step(time,{},'board-land');
       time += 100;
     }

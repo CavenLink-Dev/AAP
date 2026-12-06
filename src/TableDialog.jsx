@@ -1,4 +1,5 @@
-import React, {useEffect, useRef} from 'react';
+import {useDialog} from './useDialog.js';
+import React, {useRef} from 'react';
 import {X} from 'lucide-react';
 
 export function dismissDialog(node, onClose) {
@@ -25,11 +26,7 @@ export function dismissDialog(node, onClose) {
 
 export function TableDialog({title, onClose, children, className}) {
   const dialog = useRef(null);
-  useEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
+  useDialog(dialog);
 
   function close() {
     dismissDialog(dialog.current,onClose);

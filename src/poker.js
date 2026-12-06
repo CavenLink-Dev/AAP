@@ -399,11 +399,13 @@ function advance(game, from) {
   }
 }
 
+export const OPPONENT_STYLES = ['', 'Patient', 'Cautious', 'Aggressive', 'Balanced'];
 const PERSONALITIES = [
   null,
   {risk: .035, bluff: .055, sizing: .48},
   {risk: -.015, bluff: .025, sizing: .62},
   {risk: .075, bluff: .125, sizing: .75},
+  {risk: .01, bluff: .075, sizing: .57},
 ];
 
 export function botAction(game,difficulty = 'standard') {

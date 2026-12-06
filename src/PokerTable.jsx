@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {chips, pot} from './poker.js';
+import {chips, pot, OPPONENT_STYLES} from './poker.js';
 import {TableScene} from './TableScene.jsx';
 import {DealerStation, MuckFlight, TableCard} from './TableCards.jsx';
 import {TableChips} from './Chips.jsx';
@@ -17,10 +17,11 @@ function Seat({player,x,seat,acting,button,winner}) {
   return <div className={'seat' + (acting ? ' acting' : '') + (player.folded ? ' folded' : '') + (winner ? ' winner' : '')}
     data-center={x === 50} style={{left:x+'%','--seat-delay':seat*45+'ms'}}>
     {winner && <WinnerBadge/>}
+    <span className="sr-only">{OPPONENT_STYLES[seat]} opponent. {acting ? 'Thinking' : player.last}</span>
     <div className="seat-profile">
       <img className="avatar" src={'/' + PORTRAITS[seat] + '.webp'} alt="" draggable="false"/>
       <div className="seat-label">
-        <strong title={player.name}>{player.name.split(' ')[0]}</strong><span aria-label={chips(player.stack)+' left'}>{chips(player.stack)}</span>
+        <strong title={player.name+' · '+OPPONENT_STYLES[seat]}>{player.name.split(' ')[0]}</strong><span aria-label={chips(player.stack)+' left'}>{chips(player.stack)}</span>
       </div>
       {button && <i className="dealer" title="Dealer button">D</i>}
     </div>
@@ -40,7 +41,7 @@ function HoleCards({cards,dealt,faces,motion,highlights}) {
       {Array.from({length:2},(_,index) => {
         const card = index < dealt ? cards[index] : undefined;
         return <TableCard key={index} card={card} concealed={index >= faces}
-          slide={motion} turn={motion} highlighted={highlights.has(card?.id)}/>;
+          slide={motion} turn={motion} delay={index*CARD_FLIP_MS} highlighted={highlights.has(card?.id)}/>;
       })}
   </div>;
 }
@@ -118,7 +119,7 @@ export function PokerTable({pace, active, showOutcome}) {
           {Array.from({length:5},(_,index) => {
             const card = game.board[index];
             return <TableCard key={game.number+':'+index} card={card} concealed={index >= faceCount}
-              slide={motion} turn={motion} highlighted={highlights.has(card?.id)}
+              slide={motion} turn={motion} delay={index*CARD_FLIP_MS} highlighted={highlights.has(card?.id)}
               gathered={index < 3 && flop === 'stack'} spreading={index < 3 && flop === 'spread'}/>;
           })}
         </div>

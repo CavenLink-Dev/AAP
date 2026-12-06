@@ -54,14 +54,14 @@ function Hand({name,cards,kind,concealed,winner,badge,acting,wager,result,stack,
 }
 
 export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvance,buyIn,defaultWager,onBalance,showHistory,onCloseHistory,
-  profile,matchRounds,showCoach,onCloseCoach,onRematch,onLobby}) {
+  profile,matchRounds,showCoach,onCloseCoach,onRematch,onLobby,developmentTable}) {
   const competitive = profile === 'competitive';
   const slot = tableSlot('blackjack',profile);
   const [game,setGame,restored] = useSavedTable(slot,value => !fresh && Boolean(value.match) === competitive && validBlackjack(value),
-    () => createBlackjack(buyIn,competitive ? {seats:seatCount,rounds:matchRounds,wager:defaultWager} : null),restoreBlackjack);
+    () => import.meta.env.DEV && developmentTable ? developmentTable : createBlackjack(buyIn,competitive ? {seats:seatCount,rounds:matchRounds,wager:defaultWager} : null),restoreBlackjack,!(import.meta.env.DEV && developmentTable));
   const [wager,setWager] = useState(() => fresh || competitive ? defaultWager :
     readSession(slot+'-wager',value => Number.isInteger(value) && value >= MIN_WAGER && value%MIN_WAGER === 0) ?? defaultWager);
-  useLayoutEffect(() => saveSession(slot+'-wager',wager),[slot,wager]);
+  useLayoutEffect(() => {if (!(import.meta.env.DEV && developmentTable)) saveSession(slot+'-wager',wager);},[slot,wager,developmentTable]);
   const [cooldown,setCooldown] = useState(false);
   const [wagerFlight,setWagerFlight] = useState(null);
   const [paidResult,setPaidResult] = useState(restored?.result ?? null);

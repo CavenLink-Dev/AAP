@@ -9,7 +9,7 @@ for (const order of [[1,0],[2,0,1],[3,4,0,1,2]]) {
     assert.deepEqual(pitches.map(p=>p.round),[...order.map(()=>0),...order.map(()=>1)]);
     for(let i=1;i<pitches.length;i++) assert.ok(pitches[i].at-pitches[i-1].at>=CARD_SLIDE_MS);
     assert.equal(revealAt,pitches.at(-1).at+CARD_SLIDE_MS);
-    assert.equal(readyAt,revealAt+CARD_FLIP_MS);
+    assert.equal(readyAt,revealAt+2*CARD_FLIP_MS);
   });
 }
 test('card timing leaves room to finish movement and reveal',()=>{

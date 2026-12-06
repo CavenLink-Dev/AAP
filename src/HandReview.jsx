@@ -64,6 +64,13 @@ function HandSteps({hand}) {
         </div>;
       })}
     </div>
+    {result && hand.fullLog && <details className="review-log"><summary>All actions and payouts</summary>
+      <ol>{hand.log.map((entry,index) => <li key={index}>{actionLabel(entry)}</li>)}</ol>
+      <ul>{hand.seats.filter(seat => seat.award || seat.returned).map(seat => <li key={seat.seat}>
+        {seat.name} received {chips((seat.award ?? 0)+(seat.returned ?? 0))}
+        {hand.patterns.find(pattern => pattern.seat === seat.seat)?.reason && ' · '+hand.patterns.find(pattern => pattern.seat === seat.seat).reason}
+      </li>)}</ul>
+    </details>}
     {hand.log.length > 0 && <div className="review-steps">
       <button type="button" className="fold-button" onClick={() => setStep(0)} disabled={!step}><RotateCcw size={13}/> Replay</button>
       <button type="button" className="fold-button" onClick={() => setStep(step-1)} disabled={!step}><ChevronLeft size={15}/> Back</button>

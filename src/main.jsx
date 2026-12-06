@@ -1,7 +1,7 @@
-import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ChevronDown, ChevronUp, CircleHelp, GraduationCap, History, House, Settings, SlidersHorizontal, Volume2, VolumeX, X} from 'lucide-react';
-import {act, BLINDS, botAction, chips, clampWager, deal, handHistory, nextCashHand, nextMatchHand, options, pokerMatchResult} from './poker.js';
+import {ChevronDown, ChevronUp, CircleHelp, GraduationCap, History, House, Settings, Volume2, VolumeX} from 'lucide-react';
+import {act, BLINDS, botAction, chips, deal, handHistory, nextCashHand, nextMatchHand, options, pokerMatchResult} from './poker.js';
 import {Blackjack} from './Blackjack.jsx';
 import {BlackjackRules, PokerRules} from './GameRules.jsx';
 import {PokerTable} from './PokerTable.jsx';
@@ -13,22 +13,23 @@ import {BrandLogo} from './BrandLogo.jsx';
 import {HandReview} from './HandReview.jsx';
 import {WagerDialog} from './WagerDialog.jsx';
 import {useTableOutcome} from './TableOutcome.jsx';
-import {TABLE_SPEED, tableTime} from './tableTiming.js';
-import {setTableMusic, setTableSoundEnabled, setTableVolume, tableSound, unlockAudio} from './audio.js';
+import {TABLE_SPEED, setTablePace, tableTime} from './tableTiming.js';
+import {setTableChannels, setTableMusic, setTableSoundEnabled, setTableVolume, tableSound, unlockAudio} from './audio.js';
 import {useTableView} from './useTableView.js';
 import {useTablePace} from './useTablePace.js';
 import {useSavedTable,validPoker} from './tableSession.js';
-import {APPEARANCES, BACKGROUNDS, PROFILES, readPreferences, savePreferences, STAKES, tableSlot} from './gameSetup.js';
+import {PROFILES, readPreferences, savePreferences, STAKES, tableSlot} from './gameSetup.js';
 import {Lobby} from './Lobby.jsx';
 import {MatchSummary} from './MatchSummary.jsx';
 import {PokerCoach} from './Coach.jsx';
-import {RangeSlider} from './RangeSlider.jsx';
+import {TableSettings} from './TableSettings.jsx';
+import {readControls,saveControls} from './userSettings.js';
+import {TableExperience} from './TableExperience.jsx';
 import './styles.css';
 import './tableEffects.css';
 import './lobby.css';
 import './design.css';
 
-const blindLabel = stakes => stakes.map(chips).join(' / ');
 const FEEDBACK_SOUNDS = {open:'sheet-up',exit:'sheet-down',success:'button-success'};
 
 function ActionPanel({game, buyIn, onAction, onNext, competitive, match, showOutcome, onRematch, onLobby}) {
@@ -49,7 +50,7 @@ function ActionPanel({game, buyIn, onAction, onNext, competitive, match, showOut
           {topUp > 0 && !bust && <button className="fold-button" data-feedback="success" onClick={() => onNext(true)}>Top up {chips(topUp)} & deal</button>}
         </div>
       : <>
-        <p className="table-action-status" role="status">{turn ? 'Your turn' : game.actor < 0 ? 'Dealer at work' : game.players[game.actor].name + ' to act'}</p>
+        <p className="sr-only" role="status">{turn ? 'Your turn' : game.actor < 0 ? 'Dealer at work' : game.players[game.actor].name + ' to act'}</p>
         <div className="action-buttons poker-moves" role="group" aria-label="Poker actions">
           <button className="fold-button" type="button" data-feedback="exit" disabled={!turn} onClick={() => onAction('fold')}>Fold</button>
           <button className="call-button" type="button" disabled={!turn} onClick={() => onAction('call')}>
@@ -67,71 +68,6 @@ function ActionPanel({game, buyIn, onAction, onNext, competitive, match, showOut
     {wagerDialog === game && canRaise && <WagerDialog game={game} legal={legal} selected={legal.min}
       onClose={() => setWagerDialog(null)} onConfirm={value => onAction('raise',value)}/>}
   </section>;
-}
-
-function TableSettings({sound,onToggleSound,music,onToggleMusic,volume,onVolume,autoAdvance,onAutoAdvance,
-  appearance,onAppearance,background,onBackground,onHistory,poker,onSetup,stakes,motion,onMotion,highContrast,onHighContrast}) {
-  const volumeId = useId();
-  return <>
-    <p className="settings-note">Changes are saved automatically. Table rules can be changed before starting a new table.</p>
-    <section className="settings-group" aria-label="Audio">
-      <h3 className="settings-heading">Sound</h3>
-      <button className="toggle-group" type="button" role="switch" aria-checked={sound} aria-label="Table sounds" onClick={onToggleSound}>
-        <span>Table sounds</span><span className="switch-track" aria-hidden="true"/>
-      </button>
-      <button className="toggle-group" type="button" role="switch" aria-checked={music} aria-label="Lounge music" onClick={onToggleMusic}>
-        <span>Lounge music</span><span className="switch-track" aria-hidden="true"/>
-      </button>
-      <div className="volume-setting">
-        <label htmlFor={volumeId}>Volume</label><span aria-hidden="true">{volume}%</span>
-        <RangeSlider id={volumeId} max={100} value={volume} aria-valuetext={volume+'%'} onChange={onVolume}/>
-      </div>
-    </section>
-    <section className="settings-group" aria-label="Appearance">
-      <h3 className="settings-heading">Appearance</h3>
-      <label className="setup-select"><span>Background</span>
-        <select value={background} onChange={event => onBackground(event.target.value)}>
-          <optgroup label="Quiet colours">
-            {Object.entries(BACKGROUNDS).slice(0,3).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-          </optgroup>
-          <optgroup label="Casino rooms">
-            {Object.entries(BACKGROUNDS).slice(3).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-          </optgroup>
-        </select>
-      </label>
-      <label className="setup-select"><span>Table lighting</span>
-        <select value={appearance} onChange={event => onAppearance(event.target.value)}>
-          {Object.entries(APPEARANCES).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </label>
-    </section>
-    <section className="settings-group" aria-label="Accessibility">
-      <h3 className="settings-heading">Accessibility</h3>
-      <label className="setup-select"><span>Table motion</span>
-        <select value={motion} onChange={event => onMotion(event.target.value)}>
-          <option value="device">Follow device</option>
-          <option value="full">Full animation</option>
-          <option value="gentle">Gentle animation</option>
-        </select>
-      </label>
-      <button className="toggle-group" type="button" role="switch" aria-checked={highContrast} onClick={onHighContrast}>
-        <span>High contrast controls</span><span className="switch-track" aria-hidden="true"/>
-      </button>
-    </section>
-    <section className="settings-group" aria-label="Gameplay">
-      <h3 className="settings-heading">Gameplay</h3>
-      <button className="toggle-group" type="button" role="switch" aria-checked={autoAdvance} aria-label="Auto advance" onClick={onAutoAdvance}>
-        <span>Auto advance</span><span className="switch-track" aria-hidden="true"/>
-      </button>
-      <button className="toggle-group" type="button" aria-haspopup="dialog" data-feedback="open" onClick={onHistory}>
-        <span>{poker ? 'Hand history' : 'Round history'}</span><History size={18} aria-hidden="true"/>
-      </button>
-      <button className="toggle-group" type="button" onClick={onSetup}>
-        <span>Table preferences</span><SlidersHorizontal size={18} aria-hidden="true"/>
-      </button>
-    </section>
-    <p className="settings-stakes">{poker ? blindLabel(stakes)+' blinds' : 'Blackjack pays 3:2'} · Play chips</p>
-  </>;
 }
 
 function TableNavigation({focused,onFullscreen,onLobby,onSettings,onHelp,coach,matchProgress,sound,onToggleSound}) {
@@ -171,22 +107,21 @@ function TableApp({launch,onLobby}) {
   () => deal(undefined,[],pokerSeats,{buyIn:pokerBuyIn,stakes:STAKES[stakes]}),undefined,poker);
   const [blackjackBalance,setBlackjackBalance] = useState(() => ({amount:blackjackBuyIn,rack:makeRack(blackjackBuyIn)}));
   const [blackjackReset,setBlackjackReset] = useState(0);
-  const [sound,setSound] = useState(() => localStorage.getItem('after-hours-sound') !== 'off');
-  const [music,setMusic] = useState(() => localStorage.getItem('after-hours-music') === 'on');
+  const [controls,setControls] = useState(readControls);
+  const {sound,music,volume} = controls;
   const {motion = 'device',highContrast = false} = preferences;
   const [reduceMotion,setReduceMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const fullMotion = !reduceMotion && motion !== 'gentle';
   const {appearance,background,autoAdvance} = preferences;
-  const [volume,setVolume] = useState(() => {
-    const stored = localStorage.getItem('after-hours-table-volume');
-    return stored !== null && Number.isFinite(Number(stored)) ? Math.max(0,Math.min(100,Number(stored))) : 60;
-  });
   const [modal,setModal] = useState(null);
+  const [notice,setNotice] = useState('');
+  useEffect(() => {if (notice) {const timer = setTimeout(() => setNotice(''),2600);return () => clearTimeout(timer);}},[notice]);
   const {appRef,focused,toggleFullscreen} = useTableView();
   const soundEnabled = useRef(sound);
   const playPokerSound = useRef(kind => {
     if (poker && soundEnabled.current) tableSound(kind);
   });
+  useEffect(() => setTablePace(preferences.pace),[preferences.pace]);
   const pace = useTablePace(game,playPokerSound,restored);
   const {view,animating} = pace;
   const coach = profile === 'learning' && preferences.tips;
@@ -207,14 +142,18 @@ function TableApp({launch,onLobby}) {
       image.src = '/result-'+badge+'.webp';
     }
   },[]);
-  useEffect(() => setTableVolume(volume), [volume]);
+  useEffect(() => {
+    saveControls(controls);
+    setTableVolume(volume);
+    setTableChannels(controls);
+  }, [controls,volume]);
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const change = () => setReduceMotion(query.matches);
     query.addEventListener('change',change);
     return () => query.removeEventListener('change',change);
   },[]);
-  useEffect(() => setTableSoundEnabled(sound), [sound]);
+  useEffect(() => {soundEnabled.current = sound;setTableSoundEnabled(sound);}, [sound]);
   useEffect(() => {
     const update = () => setTableMusic(music && sound && !document.hidden);
     update();
@@ -240,19 +179,9 @@ function TableApp({launch,onLobby}) {
     const next = !sound;
     soundEnabled.current = next;
     setTableSoundEnabled(next);
-    setSound(next);
+    setControls(previous => ({...previous,sound:next}));
     localStorage.setItem('after-hours-sound',next ? 'on' : 'off');
     if (next) initializeAudio().then(() => tableSound('tap'));
-  }
-
-  function updatePreference(key,value) {
-    setPreferences(previous => ({...previous,[key]:value}));
-  }
-
-  function toggleMusic() {
-    if (!music && !sound) toggleSound();
-    setMusic(!music);
-    localStorage.setItem('after-hours-music',music ? 'off' : 'on');
   }
 
   function onAction(action,target) {
@@ -301,9 +230,10 @@ function TableApp({launch,onLobby}) {
     profile !== 'normal' && PROFILES[profile].label,
   ].filter(Boolean).join(' · ');
 
-  return <div ref={appRef} className={'app'+(focused ? ' table-focus' : '')} data-game={mode} data-appearance={appearance} data-background={background}
-    data-deal-motion={fullMotion ? 'full' : 'gentle'} data-high-contrast={highContrast} onClickCapture={buttonFeedback}
-    style={{'--table-speed':TABLE_SPEED}}>
+  return <TableExperience value={{graphics:preferences.graphics,motion:fullMotion ? 'full' : 'gentle'}}><div ref={appRef} className={'app'+(focused ? ' table-focus' : '')} data-game={mode} data-appearance={appearance} data-background={background}
+    data-deal-motion={fullMotion ? 'full' : 'gentle'} data-high-contrast={highContrast} data-graphics={preferences.graphics} onClickCapture={buttonFeedback}
+    style={{'--table-speed':TABLE_SPEED * ({relaxed:.7,normal:1,quick:1.35}[preferences.pace] ?? 1)}}>
+    <span className="settings-notice" role="status">{notice}</span>
     <header className="masthead">
       <h1 className="brand" aria-label={['AfterHours Poker',tableCaption].filter(Boolean).join(' · ')}>
         <BrandLogo decorative/>
@@ -333,21 +263,16 @@ function TableApp({launch,onLobby}) {
     {modalTitle[modal] && <TableDialog key={modal} title={modalTitle[modal]}
       className={modal === 'review' ? 'review-dialog' : modal === 'settings' ? 'table-sheet settings-sheet' : modal === 'chips' ? 'table-sheet' : undefined}
       onClose={() => setModal(modal === 'review' ? 'settings' : null)}>
-      {modal === 'settings' && <TableSettings sound={sound} onToggleSound={toggleSound} music={music} onToggleMusic={toggleMusic} volume={volume}
-        onVolume={value => { setVolume(value); localStorage.setItem('after-hours-table-volume',String(value)); }}
-        autoAdvance={autoAdvance} poker={poker} stakes={view.rules?.stakes ?? BLINDS} onSetup={() => onLobby({game:mode,profile})}
-        appearance={appearance} onAppearance={value => updatePreference('appearance',value)}
-        background={background} onBackground={value => updatePreference('background',value)}
-        motion={motion} onMotion={value => updatePreference('motion',value)}
-        highContrast={highContrast} onHighContrast={() => updatePreference('highContrast',!highContrast)}
-        onHistory={() => setModal(poker ? 'review' : 'blackjack-review')}
-        onAutoAdvance={() => updatePreference('autoAdvance',!autoAdvance)}/>}
+      {modal === 'settings' && <TableSettings preferences={preferences} controls={controls} poker={poker}
+        onSave={(next,audio) => {setPreferences(next);setControls(audio);setNotice('Settings saved');setModal(null);}}
+        onCancel={() => setModal(null)} onSetup={() => onLobby({game:mode,profile})}
+        onHistory={() => setModal(poker ? 'review' : 'blackjack-review')}/>}
       {modal === 'help' && (poker ? <PokerRules buyIn={pokerBuyIn} stakes={view.rules?.stakes ?? BLINDS} competitive={competitive}/> : <BlackjackRules/>)}
       {modal === 'pokerCoach' && <PokerCoach game={view} faces={pace.heroFaces} boardCount={pace.faceCount}/>}
       {modal === 'review' && <HandReview hands={hands}/>}
       {modal === 'chips' && <ChipBreakdown rack={chipRack}/>}
     </TableDialog>}
-  </div>;
+  </div></TableExperience>;
 }
 
 function App() {
@@ -367,4 +292,10 @@ function App() {
     }}/>;
 }
 
-createRoot(document.getElementById('root')).render(<App/>);
+async function mount() {
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('devtools')) {
+    const {default:DevPanel} = await import('./dev/DevPanel.jsx');
+    createRoot(document.getElementById('root')).render(<DevPanel/>);
+  } else createRoot(document.getElementById('root')).render(<App/>);
+}
+mount();

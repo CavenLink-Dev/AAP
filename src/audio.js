@@ -7,6 +7,22 @@ let tableLevel = .60;
 let musicRequested = false;
 let musicBuffer;
 let musicTrack;
+const channelLevels = {cards:1,chips:1,buttons:1,notifications:1,ambience:1};
+const channels = {};
+function channelFor(kind) {
+  if (/cash-in|balance|loss|bust|natural|push/.test(kind)) return 'notifications';
+  if (/chip|blinds|pot-land|award|sweep|blackjack-bet|blackjack-double|dealer-button/.test(kind)) return 'chips';
+  if (/tap|button-success|sheet|table-ready|dice-preview/.test(kind)) return 'buttons';
+  return 'cards';
+}
+export function setTableChannels(settings) {
+  for (const name of Object.keys(channelLevels)) {
+    const level = settings[name];
+    if (Number.isFinite(level)) channelLevels[name] = Math.max(0,Math.min(100,level))/100;
+    if (context && channels[name]) channels[name].gain.setTargetAtTime(channelLevels[name],context.currentTime,.025);
+  }
+}
+
 
 export async function unlockAudio() {
   const AudioEngine = window.AudioContext ?? window.webkitAudioContext;
@@ -22,6 +38,12 @@ export async function unlockAudio() {
       limiter.ratio.value = 6;
       limiter.attack.value = .006;
       limiter.release.value = .16;
+      for (const [name,level] of Object.entries(channelLevels)) {
+        const gain = context.createGain();
+        gain.gain.value = level;
+        gain.connect(tableBus);
+        channels[name] = gain;
+      }
       tableBus.connect(limiter);
       limiter.connect(context.destination);
       Object.values(SAMPLE_GROUPS).flat().forEach(loadSample);
@@ -98,7 +120,7 @@ export async function setTableMusic(enabled) {
   source.loop = true;
   gain.gain.setValueAtTime(0,context.currentTime);
   gain.gain.linearRampToValueAtTime(.20,context.currentTime+.55);
-  source.connect(gain).connect(tableBus);
+  source.connect(gain).connect(channels.ambience);
   source.onended = () => { source.disconnect(); gain.disconnect(); };
   source.start();
   musicTrack = {source,gain};
@@ -233,7 +255,7 @@ function loadSample(name) {
   return samples.get(name);
 }
 
-function playSample(group, volume, pan = 0, delay = 0) {
+function playSample(group, volume, pan = 0, delay = 0, channel = 'cards') {
   const names = SAMPLE_GROUPS[group];
   const previous = samplePositions.get(group);
   const avoidRepeat = previous !== undefined && names.length > 1;
@@ -252,8 +274,8 @@ function playSample(group, volume, pan = 0, delay = 0) {
     source.connect(gain);
     if (stereo) {
       stereo.pan.value = pan;
-      gain.connect(stereo).connect(tableBus);
-    } else gain.connect(tableBus);
+      gain.connect(stereo).connect(channels[channel]);
+    } else gain.connect(channels[channel]);
     source.onended = () => { source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     source.start(context.currentTime + delay);
     return true;
@@ -261,7 +283,7 @@ function playSample(group, volume, pan = 0, delay = 0) {
 }
 
 const noiseBuffers = new Map();
-function playTableTexture(cue, when, index) {
+function playTableTexture(cue, when, index, channel) {
   const {duration, volume, frequency, resonance = .8, pan = 0, slide} = cue;
   const key = duration + ':' + Boolean(slide);
   if (!noiseBuffers.has(key)) {
@@ -288,13 +310,13 @@ function playTableTexture(cue, when, index) {
   source.connect(filter).connect(gain);
   if (stereo) {
     stereo.pan.value = pan;
-    gain.connect(stereo).connect(tableBus);
-  } else gain.connect(tableBus);
+    gain.connect(stereo).connect(channels[channel]);
+  } else gain.connect(channels[channel]);
   source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); stereo?.disconnect(); };
   source.start(when);
 }
 
-function playTableNote(frequency, when, duration, soft, level = soft ? .043 : .036) {
+function playTableNote(frequency, when, duration, soft, level = soft ? .043 : .036, channel = 'notifications') {
   const oscillator = context.createOscillator();
   const envelope = context.createGain();
   oscillator.type = soft ? 'sine' : 'triangle';
@@ -302,7 +324,7 @@ function playTableNote(frequency, when, duration, soft, level = soft ? .043 : .0
   envelope.gain.setValueAtTime(.0001, when);
   envelope.gain.exponentialRampToValueAtTime(level, when + .018);
   envelope.gain.exponentialRampToValueAtTime(.0001, when + duration);
-  oscillator.connect(envelope).connect(tableBus);
+  oscillator.connect(envelope).connect(channels[channel]);
   oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
   oscillator.start(when);
   oscillator.stop(when + duration + .01);
@@ -316,19 +338,20 @@ function ringBell(frequency,when,decay,level) {
 export function tableSound(kind,progress = 0) {
   const cue = TABLE_CUES[kind];
   if (!cue || !tableBus || tableMuted || context.state !== 'running') return;
+  const channel = channelFor(kind);
   const start = context.currentTime + .008;
   const recording = FOLEY[kind];
   if (recording) {
     const [group,volume] = recording;
-    playSample(group,volume,cue.pan).then(played => {
+    playSample(group,volume,cue.pan,0,channel).then(played => {
       if (!played && !tableMuted && context.state === 'running') {
-        cue.ticks.forEach((offset,index) => playTableTexture(cue,context.currentTime + tableTime(offset*1000)/1000,index));
+        cue.ticks.forEach((offset,index) => playTableTexture(cue,context.currentTime + tableTime(offset*1000)/1000,index,channel));
         cue.fallbackNotes?.forEach(([frequency,offset,duration]) => playTableNote(frequency,context.currentTime+offset,duration,false,.10));
       }
     });
-    if (CARD_SLIDES.includes(kind)) playSample('place',.20,cue.pan,tableTime(265)/1000);
-    if (kind === 'blackjack-double') playSample('slide',.42,.24,tableTime(100)/1000);
-  } else cue.ticks?.forEach((offset,index) => playTableTexture(cue,start + tableTime(offset*1000)/1000,index));
+    if (CARD_SLIDES.includes(kind)) playSample('place',.20,cue.pan,tableTime(265)/1000,channel);
+    if (kind === 'blackjack-double') playSample('slide',.42,.24,tableTime(100)/1000,channel);
+  } else cue.ticks?.forEach((offset,index) => playTableTexture(cue,start + tableTime(offset*1000)/1000,index,channel));
   cue.notes?.forEach(([frequency,offset,duration]) => playTableNote(frequency,start + offset,duration,cue.soft,cue.noteVolume));
   if (kind === 'balance-coin') {
     ringBell(520*2**(progress*1.12),start,.225,.053);
@@ -339,7 +362,7 @@ export function tableSound(kind,progress = 0) {
     ringBell(1760,start+.145,.54,.069);
   }
   if (kind === 'cash-in') {
-    playSample('single',.62,-.23,.08);
-    playSample('collect',.64,.25,.21);
+    playSample('single',.62,-.23,.08,channel);
+    playSample('collect',.64,.25,.21,channel);
   }
 }

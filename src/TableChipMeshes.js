@@ -45,7 +45,7 @@ function chipTexture(face,paint) {
   return texture;
 }
 
-export function createTableChips(model,camera,blackjack,shadowTexture) {
+export function createTableChips(model,camera,blackjack,shadowTexture,gentle = false) {
   const chipGroup = new THREE.Group();
   model.add(chipGroup);
   const geometry = chipGeometry();
@@ -81,7 +81,7 @@ export function createTableChips(model,camera,blackjack,shadowTexture) {
   let needsLayout = true;
   let moving = false;
   const starts = new Map();
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = gentle || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function onFelt([x,y]) {
     screen.set(x/50-1,1-y/50);

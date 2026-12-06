@@ -1,4 +1,5 @@
-import React, {useEffect, useRef, useState} from 'react';
+import {useDialog} from './useDialog.js';
+import React, {useRef, useState} from 'react';
 import {X} from 'lucide-react';
 import {chips, clampWager} from './poker.js';
 import {dismissDialog} from './TableDialog.jsx';
@@ -7,6 +8,7 @@ import {RangeSlider} from './RangeSlider.jsx';
 export function WagerDialog({game, legal, selected, onClose, onConfirm}) {
   const dialog = useRef(null);
   const {min, max} = legal;
+  const [subtract,setSubtract] = useState(false);
   const [entry, setEntry] = useState(String(selected));
   const valid = /^\d+$/.test(entry) && Number.isSafeInteger(Number(entry)) && Number(entry) >= min && Number(entry) <= max;
   const amount = valid ? Number(entry) : selected;
@@ -14,11 +16,7 @@ export function WagerDialog({game, legal, selected, onClose, onConfirm}) {
   const added = amount - game.players[0].bet;
   const allIn = valid && amount === max;
 
-  useEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
+  useDialog(dialog);
 
   const close = () => dismissDialog(dialog.current,onClose);
   const submit = event => {
@@ -49,10 +47,20 @@ export function WagerDialog({game, legal, selected, onClose, onConfirm}) {
         aria-valuetext={chips(amount)} onChange={value => setEntry(String(clampWager(value,legal)))}/>}
       <p className="wager-limits" id="wager-limits"><span>Min {chips(min)}</span><span>Max {chips(max)}</span></p>
       <p id="wager-error" className="wager-error" aria-live="polite">{valid ? '' : 'Enter a whole-chip amount within the displayed limits.'}</p>
-      {min < max && <div className="wager-nudge" role="group" aria-label="Adjust amount">
-        <button type="button" disabled={amount <= min} onClick={() => setEntry(String(clampWager(amount-25,legal)))}>−25</button>
-        <button type="button" disabled={amount >= max} onClick={() => setEntry(String(clampWager(amount+25,legal)))}>+25</button>
-      </div>}
+      {min < max && <>
+        <div className="wager-direction" role="group" aria-label="Wager adjustment direction">
+          <button type="button" data-wager-direction="up" aria-pressed={!subtract} onClick={() => setSubtract(false)}>Add</button>
+          <button type="button" data-wager-direction="down" aria-pressed={subtract} onClick={() => setSubtract(true)}>Subtract</button>
+        </div>
+        <div className="quick-raises" role="group" aria-label="Quick wager amounts">
+          {[10,25,50,100].map(extra => <button className="quick-raise" key={extra} type="button"
+            data-chip-adjust={subtract ? 'down' : 'up'} disabled={subtract ? amount <= min : amount >= max}
+            aria-label={(subtract ? 'Subtract ' : 'Add ')+chips(extra)}
+            onClick={() => setEntry(String(clampWager(amount+(subtract ? -extra : extra),legal)))}>
+            {subtract ? '−' : '+'}{chips(extra)}
+          </button>)}
+        </div>
+      </>}
       <div className="wager-summary" aria-live="polite">
         <span>Additional chips <strong>{valid ? chips(added) : '—'}</strong></span>
         <span>Stack after action <strong>{valid ? chips(game.players[0].stack-added) : '—'}</strong></span>

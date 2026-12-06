@@ -1,5 +1,7 @@
 export const TABLE_SPEED = .75;
-export const tableTime = milliseconds => Math.round(milliseconds / TABLE_SPEED);
+let pace = 1;
+export function setTablePace(value) { pace = {relaxed:.7,normal:1,quick:1.35}[value] ?? 1; }
+export const tableTime = milliseconds => Math.round(milliseconds / (TABLE_SPEED*pace));
 export const CARD_SLIDE_MS = 300;
 export const CARD_FLIP_MS = 680;
 
@@ -12,5 +14,5 @@ export function pokerDealPlan(seats) {
     for (const seat of seats) pitches.push({seat,round,at:pitches.length*CARD_PITCH_MS});
   }
   const revealAt = (pitches.at(-1)?.at ?? 0)+CARD_SLIDE_MS;
-  return {pitches,revealAt,readyAt:revealAt+CARD_FLIP_MS};
+  return {pitches,revealAt,readyAt:revealAt+2*CARD_FLIP_MS};
 }

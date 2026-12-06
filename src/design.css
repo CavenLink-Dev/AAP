@@ -49,3 +49,24 @@
 @media (prefers-reduced-motion:reduce) {
   .wager-dialog[open],.advanced-sheet[open],.table-sheet[open] {animation:none!important}
 }
+
+.settings-actions,.settings-links {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.settings-actions {position:sticky;bottom:0;padding-block:12px;background:#241416}
+.settings-actions button,.settings-links button {min-height:48px;border-radius:12px;font-size:1rem}
+.settings-links button {background:var(--ah-surface);border:1px solid var(--ah-border)}
+.settings-notice {position:fixed;top:104px;left:50%;translate:-50% 0;z-index:20;border-radius:16px;background:#24201a;color:#fff2d4;box-shadow:0 3px 15px #0006}
+.settings-notice:not(:empty) {padding:10px 16px;border:1px solid #c8a566}
+.audio-channels summary,.review-log summary {cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:1rem;color:var(--ah-text)}
+.audio-channels .volume-setting {border-top:1px solid #635031}
+.review-log {font-size:.875rem;line-height:1.6;margin-block:12px}
+.review-log ol,.review-log ul {padding-left:22px}
+.app[data-graphics="low"] :is(.win-lights,.felt-contact) {display:none}
+.app[data-graphics="low"] .card-face.winning-card {box-shadow:none}
+.seat.acting .avatar {animation:opponent-idle 3.6s ease-in-out infinite}
+@keyframes opponent-idle {50% {filter:brightness(1.12)}}
+.app[data-deal-motion="gentle"] .seat.acting .avatar {animation:none}
+@media (prefers-reduced-motion:reduce) {.seat.acting .avatar {animation:none}}
+.wager-dialog .wager-direction {min-height:44px;margin-bottom:8px}
+.wager-dialog .quick-raises {margin-bottom:12px}
+.wager-dialog .quick-raise {font-size:.875rem}
+.advanced-fields .settings-actions {position:static;background:transparent}

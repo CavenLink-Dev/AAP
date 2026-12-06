@@ -1,4 +1,5 @@
-import {useEffect, useRef} from 'react';
+import {TableExperience} from './TableExperience.jsx';
+import {useContext, useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {createTableChips} from './TableChipMeshes.js';
 
@@ -142,10 +143,12 @@ function shadowMap() {
 }
 
 export function TableScene({variant = 'poker', stacks, flights}) {
+  const {graphics,motion} = useContext(TableExperience);
   const wrapper = useRef(null);
   const updateChips = useRef(null);
   useEffect(() => {
     const holder = wrapper.current;
+    if (graphics === 'low') return;
     const blackjack = variant === 'blackjack';
     let renderer;
     try {
@@ -153,7 +156,8 @@ export function TableScene({variant = 'poker', stacks, flights}) {
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio));
+    const pixelLimit = graphics === 'high' ? 2 : (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4) ? 1.2 : 1.75;
+    renderer.setPixelRatio(Math.min(pixelLimit, window.devicePixelRatio));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.35;
     holder.append(renderer.domElement);
@@ -219,7 +223,7 @@ export function TableScene({variant = 'poker', stacks, flights}) {
     add([[4.52,2.50,.006],[4.545,2.52,.006]], {color:'#c3a66c', roughness:1});
     add([[4.60,2.56,.007],[4.61,2.57,.007]], {color:'#a88650', roughness:1});
 
-    const chips = createTableChips(model,camera,blackjack,surfaceShadow);
+    const chips = createTableChips(model,camera,blackjack,surfaceShadow,motion === 'gentle');
     let chipFrame = 0;
     let lost = false;
     function draw(now = performance.now()) {
@@ -279,7 +283,7 @@ export function TableScene({variant = 'poker', stacks, flights}) {
       renderer.domElement.remove();
       holder.classList.remove('rendering');
     };
-  }, [variant]);
+  }, [variant,graphics,motion]);
   useEffect(() => updateChips.current?.(stacks,flights),[stacks,flights]);
   return <div ref={wrapper} className="table-scene" aria-hidden="true"><div className="fallback-felt"/></div>;
 }

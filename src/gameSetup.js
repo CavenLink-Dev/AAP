@@ -1,3 +1,4 @@
+import {DEFAULT_VIEW} from './userSettings.js';
 import {BLINDS, BUY_IN, POKER_SEATS} from './poker.js';
 import {BLACKJACK_SEATS} from './blackjack.js';
 import {readSession, saveSession, validBlackjack, validPoker} from './tableSession.js';
@@ -43,6 +44,7 @@ export function readPreferences(game,profile) {
     difficulty:normal ? setting('poker-difficulty',Object.keys(DIFFICULTY),'standard') : 'standard',
     wager:normal ? setting('blackjack-default-wager',WAGERS,50) : 50,
     rounds:poker ? 0 : 10,
+    ...DEFAULT_VIEW,
     tips:true,
     autoAdvance,
     motion,
@@ -56,6 +58,8 @@ export function readPreferences(game,profile) {
   if (!saved) return defaults;
   return {...defaults,...saved,
     autoAdvance:typeof saved.autoAdvance === 'boolean' ? saved.autoAdvance : autoAdvance,
+    graphics:['auto','low','high'].includes(saved.graphics) ? saved.graphics : 'auto',
+    pace:['relaxed','normal','quick'].includes(saved.pace) ? saved.pace : 'normal',
     motion:['device','full','gentle'].includes(saved.motion) ? saved.motion : motion,
     highContrast:saved.highContrast === true,
     appearance:Object.hasOwn(APPEARANCES,saved.appearance) ? saved.appearance : defaults.appearance,

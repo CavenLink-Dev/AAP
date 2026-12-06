@@ -1,9 +1,10 @@
+import {readControls} from './userSettings.js';
 import {useEffect, useId, useRef, useState} from 'react';
 import {Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Coins, GraduationCap, SlidersHorizontal, Trophy} from 'lucide-react';
 import {BrandLogo} from './BrandLogo.jsx';
 import {chips} from './poker.js';
 import {APPEARANCES, BACKGROUNDS, DIFFICULTY, lengths, PROFILES, readPreferences, savedTable, seatOptions, STACKS, STAKES, WAGERS} from './gameSetup.js';
-import {setTableSoundEnabled, tableSound, unlockAudio} from './audio.js';
+import {setTableChannels,setTableVolume,setTableSoundEnabled, tableSound, unlockAudio} from './audio.js';
 import {TableDialog} from './TableDialog.jsx';
 import {BlackjackRules, PokerRules} from './GameRules.jsx';
 import {RangeSlider} from './RangeSlider.jsx';
@@ -13,7 +14,10 @@ const SLOT_THEMES = {fireworks:'Lucky Fireworks',desert:'Desert Caravan',underwa
 const ICONS = {learning:GraduationCap,normal:Coins,competitive:Trophy};
 
 function menuSound(kind) {
-  if (localStorage.getItem('after-hours-sound') === 'off') return;
+  const controls = readControls();
+  if (!controls.sound) return;
+  setTableVolume(controls.volume);
+  setTableChannels(controls);
   setTableSoundEnabled(true);
   unlockAudio().then(() => tableSound(kind));
 }
@@ -77,6 +81,7 @@ export function Lobby({entry,onStart,offlineReady}) {
   const [profile,setProfile] = useState(entry?.profile ?? null);
   const [draft,setDraft] = useState(() => entry?.profile ? readPreferences(entry.game,entry.profile) : null);
   const [dialog,setDialog] = useState(null);
+  const preferenceSnapshot = useRef(null);
   const slots = game === 'slots';
   const title = profile ? 'Table preferences' : slots ? 'Slot previews' : game ? 'Choose a mode' : 'Choose a game';
   const heading = useRef(null);
@@ -170,7 +175,7 @@ export function Lobby({entry,onStart,offlineReady}) {
               value={draft.rounds} choices={lengths(game).map(value => [value,value ? value+(poker ? ' hands' : ' rounds') : 'Until cleared'])}
               onChange={value => setChoice('rounds',Number(value))}/>}
           </div>
-          <button className="lobby-help advanced-trigger" type="button" aria-haspopup="dialog" onClick={() => setDialog('advanced')}>
+          <button className="lobby-help advanced-trigger" type="button" aria-haspopup="dialog" onClick={() => {preferenceSnapshot.current = draft;setDialog('advanced');}}>
             <SlidersHorizontal size={18} aria-hidden="true"/> More settings <ChevronRight size={18} aria-hidden="true"/>
           </button>
           <div className="lobby-actions">
@@ -186,7 +191,7 @@ export function Lobby({entry,onStart,offlineReady}) {
     {dialog === 'rules' && <TableDialog title={gameHelp} onClose={() => setDialog(null)}>
       {poker ? <PokerRules/> : <BlackjackRules/>}
     </TableDialog>}
-    {dialog === 'advanced' && <TableDialog title={GAMES[game]+' settings'} className="advanced-sheet" onClose={() => setDialog(null)}>
+    {dialog === 'advanced' && <TableDialog title={GAMES[game]+' settings'} className="advanced-sheet" onClose={() => {setDraft(preferenceSnapshot.current);setDialog(null);}}>
       <div className="lobby-preferences advanced-fields">
         <p className="settings-note">Changes apply when you start or resume the table. Changing table rules may require a new table.</p>
         <h3 className="settings-heading">Gameplay</h3>
@@ -214,7 +219,10 @@ export function Lobby({entry,onStart,offlineReady}) {
         <Preference label={poker ? 'Auto-deal next hand' : 'Auto-open betting'}
           detail={poker ? 'Deals the next hand after the result.' : 'Returns to betting after the result.'}
           value={draft.autoAdvance} onChange={value => setChoice('autoAdvance',value)}/>
-        <button className="lobby-start" type="button" onClick={() => setDialog(null)}>Done</button>
+        <div className="settings-actions">
+          <button className="fold-button" type="button" onClick={() => {setDraft(preferenceSnapshot.current);setDialog(null);}}>Cancel</button>
+          <button className="lobby-start" type="button" onClick={() => setDialog(null)}>Save preferences</button>
+        </div>
       </div>
     </TableDialog>}
     {dialog === 'confirm' && <TableDialog title="Start a new table?" onClose={() => setDialog(null)}>
