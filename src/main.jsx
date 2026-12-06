@@ -121,9 +121,16 @@ function TableApp({launch,onLobby}) {
   const playPokerSound = useRef(kind => {
     if (poker && soundEnabled.current) tableSound(kind);
   });
-  useEffect(() => setTablePace(preferences.pace),[preferences.pace]);
+  const [appliedPace,setAppliedPace] = useState(preferences.pace);
   const pace = useTablePace(game,playPokerSound,restored);
   const {view,animating} = pace;
+  useEffect(() => {
+    const ready = poker ? !animating : blackjackBalance.ready;
+    if (ready && appliedPace !== preferences.pace) {
+      setTablePace(preferences.pace);
+      setAppliedPace(preferences.pace);
+    }
+  },[poker,animating,blackjackBalance.ready,preferences.pace,appliedPace]);
   const coach = profile === 'learning' && preferences.tips;
   const rules = useMemo(() => ({buyIn:pokerBuyIn,stakes:STAKES[stakes]}),[pokerBuyIn,stakes]);
   const net = view.result ? view.result.payouts[0] - view.players[0].total : 0;
@@ -232,7 +239,7 @@ function TableApp({launch,onLobby}) {
 
   return <TableExperience value={{graphics:preferences.graphics,motion:fullMotion ? 'full' : 'gentle'}}><div ref={appRef} className={'app'+(focused ? ' table-focus' : '')} data-game={mode} data-appearance={appearance} data-background={background}
     data-deal-motion={fullMotion ? 'full' : 'gentle'} data-high-contrast={highContrast} data-graphics={preferences.graphics} onClickCapture={buttonFeedback}
-    style={{'--table-speed':TABLE_SPEED * ({relaxed:.7,normal:1,quick:1.35}[preferences.pace] ?? 1)}}>
+    style={{'--table-speed':TABLE_SPEED * ({relaxed:.7,normal:1,quick:1.35}[appliedPace] ?? 1)}}>
     <span className="settings-notice" role="status">{notice}</span>
     <header className="masthead">
       <h1 className="brand" aria-label={['AfterHours Poker',tableCaption].filter(Boolean).join(' · ')}>
@@ -287,6 +294,7 @@ function App() {
   return launch ? <TableApp launch={launch} onLobby={next => { setEntry(next ?? null); setLaunch(null); }}/> :
     <Lobby entry={entry} offlineReady={offlineReady} onStart={table => {
       savePreferences(table.game,table.profile,table.prefs);
+      setTablePace(table.prefs.pace);
       unlockAudio();
       setLaunch(table);
     }}/>;

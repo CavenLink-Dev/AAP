@@ -22,3 +22,5 @@ Audit source: https://chatgpt.com/share/6b153d4b-4588-83ec-bb82-978c5de14d2d
 Run `npm test` and `npm run build`. Tests cover legal wagers, AI information boundaries, side-pot payouts, deck conservation, four-opponent play, legacy saves, new developer scenes and persisted audio settings.
 
 A 60 FPS target and WCAG 2.2 AA are goals. They require device profiling and assistive-technology review beyond automated checks. The development frame counter reports observed frames only.
+
+Phone-sized WebKit and Chromium checks passed legal wager validation/cancellation/confirmation, keyboard wrapping and focus return, settings Save/Cancel/Restore defaults and reload persistence, low-power rendering, Poker play, and Blackjack payout. Chromium also verified offline play and the live card/chip gain nodes. The local preview relay was unavailable, so the developer panel was validated by source compilation, server rendering, and engine fixture tests. Real iPhone performance, VoiceOver, and subjective audio quality still require device checks.

@@ -117,8 +117,8 @@ export function Blackjack({active,blocked,soundEnabled,seatCount,fresh,autoAdvan
 
   useLayoutEffect(() => {
     if (active) onBalance({amount:balance,rack,countFrom:win ? game.bank-result.payout : null,
-      delta:showOutcome ? result.net : 0,round:isBet ? game.index+1 : game.index});
-  },[active,balance,rack,win,showOutcome,result,onBalance,isBet,game.index]);
+      delta:showOutcome ? result.net : 0,ready:Boolean(isBet || yourTurn || paid),round:isBet ? game.index+1 : game.index});
+  },[active,balance,rack,win,showOutcome,result,onBalance,isBet,yourTurn,paid,game.index]);
 
   function sound(kind) {
     unlockAudio().then(() => { if (soundEnabled && active) tableSound(kind); });

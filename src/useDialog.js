@@ -7,7 +7,7 @@ export function useDialog(ref) {
     dialog.showModal();
     function trap(event) {
       if (event.key !== 'Tab') return;
-      const controls = [...dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')]
+      const controls = [...dialog.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex]')]
         .filter(node => !node.disabled && node.tabIndex >= 0 && !node.closest('[inert]') && node.getClientRects().length);
       if (!controls.length) {
         event.preventDefault();
